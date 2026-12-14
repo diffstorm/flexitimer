@@ -16,10 +16,10 @@
 */
 
 #include "flexitimer.h"
-#include <stdio.h> // for NULL
+#include <stddef.h>
 
 /**
-    @brief Timer structure.
+    @brief Internal timer entry structure.
 */
 typedef struct
 {
@@ -28,16 +28,16 @@ typedef struct
     timer_type_t type;
     timer_state_t state;
     timer_callback_t callback;
-} timer_t;
+} flexitimer_entry_t;
 
-static timer_t timers[FLEXITIMER_MAX_TIMERS];
+static flexitimer_entry_t timers[FLEXITIMER_MAX_TIMERS];
 
 /* Initializes the scheduler */
 void flexitimer_init(void)
 {
-    for(timer_id_t i = 0; i < FLEXITIMER_MAX_TIMERS; i++)
+    for(unsigned int i = 0; i < FLEXITIMER_MAX_TIMERS; i++)
     {
-        flexitimer_cancel(i);
+        flexitimer_cancel((timer_id_t)i);
     }
 }
 
@@ -47,6 +47,11 @@ flexitimer_error_t flexitimer_start(timer_id_t id, timer_type_t type, timer_time
     if(id >= FLEXITIMER_MAX_TIMERS)
     {
         return FLEXITIMER_ERROR_INVALID_ID;
+    }
+
+    if((type != TIMER_TYPE_SINGLESHOT) && (type != TIMER_TYPE_PERIODIC))
+    {
+        return FLEXITIMER_ERROR_INVALID_ARG;
     }
 
     if(type == TIMER_TYPE_PERIODIC && timeout == 0)
@@ -65,7 +70,7 @@ flexitimer_error_t flexitimer_start(timer_id_t id, timer_type_t type, timer_time
 /* Handler function to be called in a loop */
 void flexitimer_handler(void)
 {
-    for(timer_id_t i = 0; i < FLEXITIMER_MAX_TIMERS; i++)
+    for(unsigned int i = 0; i < FLEXITIMER_MAX_TIMERS; i++)
     {
         if(timers[i].state == TIMER_STATE_ACTIVE)
         {
@@ -87,7 +92,7 @@ void flexitimer_handler(void)
 
                 if(timers[i].callback)
                 {
-                    timers[i].callback(i);
+                    timers[i].callback((timer_id_t)i);
                 }
             }
         }
@@ -104,7 +109,15 @@ flexitimer_error_t flexitimer_delay(timer_id_t id, timer_time_t delay)
 
     if(timers[id].state != TIMER_STATE_PASSIVE)
     {
-        timers[id].remaining += delay;
+        if(delay > (UINT32_MAX - timers[id].remaining))
+        {
+            timers[id].remaining = UINT32_MAX;
+        }
+        else
+        {
+            timers[id].remaining += delay;
+        }
+
         return FLEXITIMER_OK;
     }
 
@@ -172,6 +185,8 @@ flexitimer_error_t flexitimer_cancel(timer_id_t id)
     }
 
     timers[id].state = TIMER_STATE_PASSIVE;
+    timers[id].type = TIMER_TYPE_SINGLESHOT;
+    timers[id].timeout = 0;
     timers[id].remaining = 0;
     timers[id].callback = NULL;
     return FLEXITIMER_OK;

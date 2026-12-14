@@ -153,3 +153,30 @@ TEST_F(FlexiTimerTest, RestartPassiveSingleShotTimer)
     flexitimer_handler(); // Should trigger callback again
     EXPECT_EQ(callback_count, 2);
 }
+
+TEST_F(FlexiTimerTest, DelaySaturatesOnOverflow)
+{
+    flexitimer_start(0, TIMER_TYPE_SINGLESHOT, UINT32_MAX - 5, nullptr);
+    EXPECT_EQ(flexitimer_delay(0, 100), FLEXITIMER_OK);
+    timer_time_t remaining = 0;
+    EXPECT_EQ(flexitimer_get_elapsed(0, &remaining), FLEXITIMER_OK);
+    EXPECT_EQ(remaining, UINT32_MAX);
+}
+
+TEST_F(FlexiTimerTest, StartInvalidType)
+{
+    auto result = flexitimer_start(0, static_cast<timer_type_t>(99), 10, test_callback);
+    EXPECT_EQ(result, FLEXITIMER_ERROR_INVALID_ARG);
+}
+
+TEST_F(FlexiTimerTest, CancelAndInitResetMetadata)
+{
+    flexitimer_start(0, TIMER_TYPE_PERIODIC, 42, test_callback);
+    flexitimer_cancel(0);
+    timer_time_t timeout = 999;
+    timer_type_t type = TIMER_TYPE_PERIODIC;
+    EXPECT_EQ(flexitimer_get_time(0, &timeout), FLEXITIMER_OK);
+    EXPECT_EQ(flexitimer_get_type(0, &type), FLEXITIMER_OK);
+    EXPECT_EQ(timeout, 0u);
+    EXPECT_EQ(type, TIMER_TYPE_SINGLESHOT);
+}

@@ -27,6 +27,13 @@ extern "C" {
 /**
     @brief Number of timers
 */
+#ifndef FLEXITIMER_MAX_TIMERS
+#define FLEXITIMER_MAX_TIMERS 10
+#endif
+
+#if (FLEXITIMER_MAX_TIMERS == 0) || (FLEXITIMER_MAX_TIMERS > 255)
+#error "FLEXITIMER_MAX_TIMERS must be between 1 and 255"
+#endif
 
 
 /**

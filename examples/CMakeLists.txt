@@ -19,9 +19,11 @@ add_executable(thread_watchdog thread_watchdog.c)
 add_executable(ventilation_system ventilation_system.c)
 add_executable(industrial_device industrial_device.c)
 
+find_package(Threads REQUIRED)
+
 # Link the scheduler library to each example
 target_link_libraries(basic_example flexitimer)
 target_link_libraries(traffic_light flexitimer)
-target_link_libraries(thread_watchdog flexitimer)
+target_link_libraries(thread_watchdog flexitimer Threads::Threads)
 target_link_libraries(ventilation_system flexitimer)
 target_link_libraries(industrial_device flexitimer)
