@@ -7,7 +7,6 @@ project(FlexiTimerLibrary LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
 
 option(FLEXITIMER_MAX_TIMERS_OPTION "Set the maximum number of timers" ON)
 if(FLEXITIMER_MAX_TIMERS_OPTION)
@@ -19,6 +18,7 @@ option(FLEXITIMER_BUILD_EXAMPLES "Build POSIX examples" ${UNIX})
 
 # Add the library
 add_library(flexitimer STATIC src/flexitimer.c)
+set_target_properties(flexitimer PROPERTIES C_EXTENSIONS OFF)
 target_include_directories(flexitimer PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
 # Add the examples subdirectory (examples use POSIX unistd.h/pthread.h)
